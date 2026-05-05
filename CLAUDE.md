@@ -4,7 +4,25 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Repository Overview
 
-This is a best practices repository for Claude Code configuration, demonstrating patterns for skills, subagents, hooks, and commands. It serves as a reference implementation rather than an application codebase.
+This is a best practices repository for Claude Code configuration, demonstrating patterns for skills, subagents, hooks, commands, and orchestration. It serves as a reference implementation rather than an application codebase. The README CONCEPTS table is the canonical entry point — every concept links to a `best-practice/` doc and an `implementation/` example.
+
+## Repository Layout
+
+| Path | Purpose |
+|------|---------|
+| `.claude/` | Claude Code config: agents, commands, skills, hooks, rules, settings |
+| `.codex/` | Parallel Codex harness config (do not edit during Claude work unless asked) |
+| `.mcp.json` | Project-scoped MCP server config (Playwright, Context7, DeepWiki) |
+| `agent-teams/` | Self-contained agent-team example with its own `.claude/` and `output/` |
+| `best-practice/` | Authoritative reference docs for each Claude Code concept |
+| `changelog/` | Drift logs per best-practice doc and per development workflow |
+| `development-workflows/` | Cross-model and Raspberry Pi workflow examples |
+| `implementation/` | Worked implementation examples paired with each best-practice doc |
+| `orchestration-workflow/` | Weather example output + flow diagram |
+| `presentation/` | `index.html` presentation (delegated — see `.claude/rules/presentation.md`) |
+| `reports/` | Research reports on specific Claude Code topics |
+| `tips/` | Curated tip collections (Boris Cherny, Thariq, others) |
+| `tutorial/day0/` | First-day setup guides for mac / linux / windows |
 
 ## Key Components
 
@@ -16,6 +34,16 @@ A demonstration of two distinct skill patterns via the **Command → Agent → S
 - `weather-svg-creator` skill (`.claude/skills/weather-svg-creator/SKILL.md`): Skill — creates SVG weather card, writes `orchestration-workflow/weather.svg` and `orchestration-workflow/output.md`
 
 Two skill patterns: agent skills (preloaded via `skills:` field) vs skills (invoked via `Skill` tool). See `orchestration-workflow/orchestration-workflow.md` for the complete flow diagram.
+
+### Agent Teams Pattern (`agent-teams/`)
+A self-contained example of parallel teammate orchestration. The `agent-teams-prompt.md` defines a shared brief; teammates (Command Architect, Agent Engineer, Skill Designer) coordinate through a shared task list and produce output to `agent-teams/output/`. Crucially, the team has its **own** `.claude/` directory at `agent-teams/.claude/` so it is runnable in isolation via `cd agent-teams && claude`. Do not mix files between the root `.claude/` and `agent-teams/.claude/`.
+
+### Drift-Tracking Workflows
+The repo uses a coordinator/researcher pattern to keep best-practice docs in sync with upstream Claude Code changes:
+- Coordinator commands live in `.claude/commands/workflows/best-practice/` (e.g. `workflow-claude-skills.md`)
+- Research agents live in `.claude/agents/workflows/best-practice/` (e.g. `workflow-claude-skills-agent.md`)
+- Drift logs are recorded under `changelog/best-practice/<topic>/`
+- The README DEVELOPMENT WORKFLOWS table is refreshed by `/development-workflows` (command at `.claude/commands/workflows/development-workflows.md`, agent at `.claude/agents/workflows/development-workflows-research-agent.md`)
 
 ### Skill Definition Structure
 Skills in `.claude/skills/<name>/SKILL.md` use YAML frontmatter:
@@ -43,6 +71,16 @@ Cross-platform sound notification system in `.claude/hooks/`:
 Hook events configured in `.claude/settings.json`: PreToolUse, PostToolUse, UserPromptSubmit, Notification, Stop, SubagentStart, SubagentStop, PreCompact, SessionStart, SessionEnd, Setup, PermissionRequest, TeammateIdle, TaskCompleted, ConfigChange.
 
 Special handling: git commits trigger `pretooluse-git-committing` sound.
+
+A parallel Codex setup lives in `.codex/` (config at `.codex/config.toml`, hooks at `.codex/hooks/`). It is NOT used by Claude Code — leave it alone unless explicitly asked to modify it.
+
+### MCP Servers
+Project-scoped servers are declared in `.mcp.json` and auto-loaded because `enableAllProjectMcpServers: true` is set in `.claude/settings.json`:
+- `playwright` — browser automation (`mcp__playwright__*`)
+- `context7` — library docs lookup (`mcp__context7__*`)
+- `deepwiki` — repo wiki retrieval (`mcp__deepwiki__*`)
+
+See `best-practice/claude-mcp.md` for guidance on adding servers and scoping permissions.
 
 ## Critical Patterns
 
@@ -83,6 +121,9 @@ Subagents in `.claude/agents/*.md` use YAML frontmatter:
 ### Disable Hooks
 Set `"disableAllHooks": true` in `.claude/settings.local.json`, or disable individual hooks in `hooks-config.json`.
 
+### Agent Memory
+Subagents with `memory: project` (or `user` / `local`) persist notes across runs in `.claude/agent-memory/<agent-name>/MEMORY.md`. The `weather-agent` has an example at `.claude/agent-memory/weather-agent/MEMORY.md`. See `reports/claude-agent-memory.md` for scope semantics.
+
 ## Answering Best Practice Questions
 
 When the user asks a Claude Code best practice question, **always search this repo first** (`best-practice/`, `reports/`, `tips/`, `implementation/`, and `README.md`) before relying on training knowledge or external sources. This repo is the authoritative source — only fall back to external docs or web search if the answer is not found here.
@@ -119,7 +160,15 @@ This makes the git history cleaner and easier to review, revert, or cherry-pick 
 
 ## Documentation
 
-See `.claude/rules/markdown-docs.md` for documentation standards. Key docs:
+See `.claude/rules/markdown-docs.md` for documentation standards (relative links, back-nav, README table updates). Key docs:
 - `best-practice/claude-subagents.md`: Subagent frontmatter, hooks, and repository agents
 - `best-practice/claude-commands.md`: Slash command patterns and built-in command reference
+- `best-practice/claude-skills.md`: Skill frontmatter and discovery patterns
+- `best-practice/claude-settings.md`: `settings.json` keys and precedence
+- `best-practice/claude-mcp.md`: MCP server configuration
+- `best-practice/claude-memory.md`: Memory file conventions
+- `best-practice/claude-power-ups.md`: Productivity recipes
+- `best-practice/claude-cli-startup-flags.md`: CLI flag reference
 - `orchestration-workflow/orchestration-workflow.md`: Weather system flow diagram
+- `reports/`: Deep-dive research (agent memory, advanced tool use, rate limits, etc.)
+- `tutorial/day0/`: First-day setup for mac / linux / windows
